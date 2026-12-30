@@ -1,93 +1,24 @@
-# OCR CV Pipeline
+# Document OCR pipeline
 
-A practical computer vision pipeline for extracting structured information from scanned documents like invoices and ID cards. It combines convolutional neural networks (CNN) for region detection with OCR for text extraction.
+A local computer-vision project that turns document images into OCR text, bounding boxes, word confidence scores and structured invoice fields. It uses Pillow for image preprocessing and Tesseract for recognition; no hosted OCR or API key is required.
 
-[![Python](https://img.shields.io/badge/Python-3.10-blue)](https://www.python.org/) [![OpenCV](https://img.shields.io/badge/OpenCV-4.x-red)](https://opencv.org/) [![FastAPI](https://img.shields.io/badge/FastAPI-API-green)](https://fastapi.tiangolo.com/) [![Tesseract](https://img.shields.io/badge/Tesseract-OCR-yellow)](https://github.com/tesseract-ocr/tesseract)
+## Quick start
 
-## Why This Exists  
-Manual data entry from invoices and IDs is error‑prone and time‑consuming. This project provides a reproducible approach to automate that process with minimal setup.
-
-## What It Does
-- Preprocesses images (resize, normalize)
-- Detects regions of interest (ROIs) using a trained CNN
-- Applies OCR on each ROI to extract text
-- Outputs structured JSON with fields and values
-
-## Tech Stack
-- Python
-- TensorFlow or PyTorch (for CNN model)
-- OpenCV
-- Tesseract OCR (via pytesseract)
-- FastAPI (optional API wrapper)
-
-## Architecture
-```
-┌────────────────┐
-│   Images     │
-└───────┬──────┘
-        │  Preprocess (resize, grayscale, etc.)
-        ▼
-┌────────┘
-│   CNN Model   │ — Detect ROIs (bounding boxes)
-└──────┘
-        │
-        ▼
-┌───────┘
-│   Crop ROIs   │
-└──────┘
-        │
-        ▼
-┌───────┘
-│     OCR       │ — Extract text from each crop
-└──────┘
-        │
-        ▼
-┌───────┘
-│ Structured    │ — Assemble JSON output
-│    Output     │
-└─────────┘
-```
-
-## Getting Started
-
-1. Clone the repo and install dependencies:
+Python 3.10+ and Tesseract with English language data are required. Install Tesseract from your OS package manager (for example, `brew install tesseract` on macOS or `apt install tesseract-ocr` on Ubuntu).
 
 ```bash
-git clone https://github.com/your-username/ocr-cv-pipeline
+git clone https://github.com/harikrishnareddyk29-commits/ocr-cv-pipeline.git
 cd ocr-cv-pipeline
-pip install -r requirements.txt
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python examples/generate_invoice.py invoice.png
+python ocr.py invoice.png
+python -m unittest discover -s tests -v
+python evaluate.py
 ```
 
-2. Copy `.env.example` to `.env` and set paths if needed (e.g. `TESSDATA_PREFIX`).
-
-3. Run the demo script on sample images:
-
-```bash
-python scripts/process_image.py --image_path ./data/sample_invoice.jpg
-```
-
-This prints a JSON with extracted fields.
-
-## Docker
-
-Build and run with Docker:
-
-```bash
-make docker-build
-make docker-run
-```
-
-The service exposes a FastAPI endpoint at `http://localhost:8000/process` where you can POST an image.
-
-## Example API Usage
-
-```bash
-curl -X POST "http://localhost:8000/process" \
-     -H "Content-Type: multipart/form-data" \
-     -F "file=@./data/sample_invoice.jpg"
-```
-
-Returns:
+Example fields from the synthetic invoice:
 
 ```json
 {
@@ -97,23 +28,25 @@ Returns:
 }
 ```
 
-## Real Use Cases
-- Automating invoice intake for accounting and expense management
-- Verifying ID cards during customer onboarding (KYC)
-- Digitizing paper records into searchable archives
+The full result includes recognized text, individual word coordinates in the preprocessed image, and the mean Tesseract word confidence. Missing fields are returned as null. Confidence is not a calibrated probability of correctness.
 
-## Features
-- Configurable CNN backbone
-- Pluggable OCR engine (default Tesseract)
-- Batch processing script
-- Simple API with FastAPI
-- Tests for key components
+## Architecture
 
-## Future Improvements
-- Train a better detection model on more document types
-- Add field‑level validation and corrections
-- Provide a lightweight web UI for uploading images
-- Support handwriting recognition
+```mermaid
+flowchart LR
+  I[Document image] --> P[Grayscale, contrast, resize]
+  P --> O[Tesseract OCR]
+  O --> T[Text and word boxes]
+  T --> F[Invoice field extraction]
+  F --> J[JSON output]
+```
 
-## License
-MIT — see LICENSE for details.
+## Evaluation and limitations
+
+`python evaluate.py` generates a synthetic invoice and reports exact matches on three fields and measured processing time. Unit tests cover missing fields, subtotal handling, TSV parsing and image preprocessing; an integration test runs real Tesseract when installed. The synthetic example is only a smoke test, not accuracy evidence across real invoices.
+
+Current scope: PNG/JPEG/TIFF/BMP/WebP first-frame images, local OCR and rule-based English invoice parsing. This is not a trained CNN, a handwriting model, a KYC verification system or a hosted API. Scans with complex layouts, damaged text, different formats or other languages may require additional preprocessing, OCR language packs and field rules.
+
+Only synthetic examples are included. Do not commit private invoices, IDs or production records.
+
+MIT license.
